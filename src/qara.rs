@@ -3,12 +3,14 @@
 use std::env::home_dir;
 
 use dene::{
-  app::{AppContext, Context},
+  app::{App, AppContext, Context},
   element::{
     Component, IntoElement, ParentElement as _, Render, RenderOnce,
     StyleableElement as _,
   },
-  elements::{Input, InputEvent, InputState, ListAdapter, ListState, div},
+  elements::{
+    Input, InputEvent, InputState, List, ListAdapter, ListState, div,
+  },
   entity::Entity,
   focus::Focusable,
   window::Window,
@@ -90,8 +92,10 @@ impl Qara {
               .bytes()
               .await?;
           let channel = Channel::read_from(&*rss_bytes)?;
-          cx.update_entity(&this, move |this, _| {
+          cx.update_entity(&this, move |this, cx| {
+            tracing::info!("channel: {:?}", channel);
             this.channel = channel;
+            this.load_search_items(cx);
           });
 
           anyhow::Ok(())
@@ -111,6 +115,18 @@ impl Qara {
       channel: Channel::default(),
     })
   }
+
+  fn load_search_items(&mut self, cx: &mut App) {
+    for item in self.channel.items() {
+      self.search_result.update(cx, |search_result, _| {
+        if let Some(item) = SearchListItem::from_rss_item(item) {
+          search_result.adapter_mut().items.push(item);
+        };
+      });
+    }
+
+    tracing::info!("{:#?}", self.search_result.read(cx).adapter().items);
+  }
 }
 impl Render for Qara {
   fn render(
@@ -126,7 +142,7 @@ impl Render for Qara {
       .flex()
       .flex_col()
       .child(div().w_full().child(Input::new(&self.search)))
-      .child("items")
+      .child(List::new(&self.search_result))
   }
 }
 
@@ -158,7 +174,25 @@ struct SearchListItem {
   title: String,
   link: String,
   seeders: u16,
-  downloads: u16,
+  size: String,
+}
+impl SearchListItem {
+  fn from_rss_item(item: &rss::Item) -> Option<Self> {
+    let ext = item.extensions().get("nyaa")?;
+    let seeders_ext = ext.get("seeders")?.first().cloned().unwrap_or_default();
+    let size_ext = ext.get("size")?.first().cloned().unwrap_or_default();
+
+    let title = item.title()?.to_string();
+    let link = item.link()?.to_string();
+    let seeders = seeders_ext.value()?.parse().ok()?;
+    let size = size_ext.value()?.parse().ok()?;
+    Some(Self {
+      title,
+      link,
+      seeders,
+      size,
+    })
+  }
 }
 impl RenderOnce for SearchListItem {
   fn render(
@@ -172,8 +206,8 @@ impl RenderOnce for SearchListItem {
       .gap_x(1.)
       .child(self.title)
       .child(self.link)
-    // .child(self.seeders)
-    // .child(self.downloads)
+      .child(self.seeders)
+      .child(self.size)
   }
 }
 impl IntoElement for SearchListItem {

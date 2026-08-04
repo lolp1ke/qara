@@ -511,7 +511,7 @@ checksum = "a4ae5f15dda3c708c0ade84bfee31ccab44a3da4f88015ed22f63732abe300c8"
 [[package]]
 name = "dene"
 version = "0.1.0"
-source = "git+https://codeberg.org/lolp1ke/dene.git#198f150060e807abbe2f3a123dd7f591a6614682"
+source = "git+https://codeberg.org/lolp1ke/dene.git#f5f1439c45f0dc216ff2f0f8a9f82690e03e3ccf"
 dependencies = [
  "anyhow",
  "async-task",

@@ -8,11 +8,12 @@ extern crate qara;
 fn main() {
   let mut app = Application::new();
 
-  app
-    .run(move |cx| {
-      cx.open_window(Default::default(), |window, cx| {
-        cx.new_entity(move |cx| Qara::try_new(cx).expect("startup failure"))
-      });
-    })
-    .unwrap();
+  _ = app.run(move |cx| {
+    cx.open_window(Default::default(), |window, cx| {
+      cx.new_entity(move |cx| Qara::try_new(cx).expect("startup failure"))
+    });
+  });
+
+  #[cfg(debug_assertions)]
+  dbg!(app);
 }
